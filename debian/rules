@@ -1,0 +1,34 @@
+#!/usr/bin/make -f
+#export DH_VERBOSE=1
+
+# Full hardening ON
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+# Fixing reproducible builds
+LC_ALL := C.UTF-8
+export LC_ALL
+
+# This has to be exported to make some magic below work.
+export DH_OPTIONS
+
+export LIBRARY_VERSION=8.0
+
+%:
+	dh $@ --buildsystem=cmake
+
+override_dh_auto_configure:
+	dh_auto_configure -- -DBUILD_DOC=ON -DBUILD_TOOLS=ON
+
+override_dh_auto_build-indep:
+	cd $(CURDIR)/doc/ && doxygen
+	find -type f -iname "*.md5" -delete
+
+override_dh_auto_test:
+	@echo "not doing any testing"
+
+override_dh_install:
+	## cleaning up dependency_libs filed in *.la files
+	sed -i "/dependency_libs/ s/'.*'/''/" `find . -name '*.la'`
+	dh_install
+
+override_dh_makeshlibs:
+	dh_makeshlibs -- -v$(LIBRARY_VERSION)
